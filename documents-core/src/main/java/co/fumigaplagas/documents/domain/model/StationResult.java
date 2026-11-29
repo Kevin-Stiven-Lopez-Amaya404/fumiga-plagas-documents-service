@@ -18,6 +18,11 @@ public final class StationResult {
     public static String describe(String type, Map<String, Object> data, String skippedReason) {
         if (skippedReason != null) return "No inspeccionada: " + skippedReason;
         if (data == null) return "Sin registro";
+        String base = base(type, data);
+        return bool(data, "structuralBreach") ? base + " · brecha estructural" : base; // RN-OPS-08
+    }
+
+    private static String base(String type, Map<String, Object> data) {
         return switch (type) {
             case "EC" -> "Consumo de cebo " + num(data, "baitConsumptionPct") + "%"
                     + (bool(data, "rodentCaptured") ? " · roedor capturado" : "")

@@ -78,7 +78,7 @@ class CertificatesTest {
                 LocalDate.of(2026, 11, 29), "10:00-12:00", "Control integrado de plagas", TECH,
                 List.of(new StationData("EC-01", "EC", "Perimetro", Map.of("baitConsumptionPct", 50, "rodentCaptured", true,
                                 "baitReplaced", true, "stationStatus", "GOOD"), null),
-                        new StationData("UV-01", "UV", "Almacen", Map.of("flies", 3, "mosquitoes", 1, "lampStatus", "TUBE_BROKEN"), null),
+                        new StationData("UV-01", "UV", "Almacen", Map.of("flies", 3, "mosquitoes", 1, "lampStatus", "TUBE_BROKEN", "structuralBreach", true), null),
                         new StationData("TP-02", "TP", "Almacen", null, "Zona bloqueada")),
                 List.of(new ProductData("Bromadiolona", "Reg. ICA 4821-CO", "BR-2025-09", "0.16", "kg", "Perimetro")),
                 List.of(new SignatureData("TECHNICIAN", "Roberto Mendoza", "M1 1 L2 2"), new SignatureData("CUSTOMER", "Carlos Mendoza", "M1 1 L3 3")));
@@ -99,7 +99,7 @@ class CertificatesTest {
         assertEquals(4, s.summary().captures());
         assertEquals(1, s.summary().rodentsCaptured());
         assertEquals("Consumo de cebo 50% · roedor capturado · cebo repuesto · estación buena", s.stations().get(0).result());
-        assertEquals("4 capturas · tubo roto", s.stations().get(1).result());
+        assertEquals("4 capturas · tubo roto · brecha estructural", s.stations().get(1).result());
         assertEquals("No inspeccionada: Zona bloqueada", s.stations().get(2).result());
         assertEquals("Ing. Mauricio Restrepo", s.company().technicalLeadName());
         assertEquals("Roberto Mendoza", s.service().technicianName());
