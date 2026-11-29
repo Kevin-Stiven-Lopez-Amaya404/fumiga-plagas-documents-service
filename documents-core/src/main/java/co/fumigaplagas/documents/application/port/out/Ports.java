@@ -32,7 +32,7 @@ public final class Ports {
 
     public record TechnicianData(String fullName, String code, String licenseNumber) {}
 
-    /** Lo que documents necesita de customers-service. validityDays = vigencia del certificado segun el plan (RN-DOC-04). */
+    /** Lo que documents necesita de customers-service. validityDays = vigencia del certificado segun el plan (RN-DOC-03). */
     public interface CustomersGateway {
         Optional<CustomerData> customer(UUID customerId);
     }

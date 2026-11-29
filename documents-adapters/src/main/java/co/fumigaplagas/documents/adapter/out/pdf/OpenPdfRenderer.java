@@ -37,7 +37,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** PDF del certificado (RN-DOC-02): se dibuja desde el snapshot guardado, asi siempre sale igual. */
+/** PDF del certificado con QR (RN-DOC-05), dibujado desde el snapshot guardado, asi siempre sale igual. */
 public class OpenPdfRenderer implements PdfRenderer {
     private static final Color GREEN = new Color(0, 110, 37);
     private static final Color GREY = new Color(62, 74, 60);

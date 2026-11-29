@@ -30,7 +30,7 @@ import java.util.function.Supplier;
 
 /** HU-ADM-011, HU-CLI-003, HU-PUB-001 y HU-ADM-014: emitir, consultar y verificar certificados; datos de la empresa. */
 public class Certificates {
-    /** RN-DOC-04: si el cliente no tiene plan vigente, la vigencia mas corta. */
+    /** RN-DOC-03: la vigencia sale del plan; si el cliente no tiene plan vigente, la mas corta. */
     static final int DEFAULT_VALIDITY_DAYS = 90;
 
     private final CertificateRepository certificates;
