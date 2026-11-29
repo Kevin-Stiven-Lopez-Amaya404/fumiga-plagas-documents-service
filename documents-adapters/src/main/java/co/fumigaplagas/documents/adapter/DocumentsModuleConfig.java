@@ -6,6 +6,8 @@ import co.fumigaplagas.documents.adapter.out.pdf.OpenPdfRenderer;
 import co.fumigaplagas.documents.adapter.out.persistence.JdbcDocuments;
 import co.fumigaplagas.documents.application.usecase.Certificates;
 import co.fumigaplagas.platform.events.EventEnvelope;
+import co.fumigaplagas.documents.adapter.in.schedule.ExpiryReminderJob;
+import co.fumigaplagas.documents.application.usecase.ExpiryReminders;
 import co.fumigaplagas.platform.outbox.JdbcOutbox;
 import co.fumigaplagas.platform.security.ServiceTokens;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -66,6 +68,17 @@ public class DocumentsModuleConfig {
         JdbcOutbox outbox = new JdbcOutbox(jdbc, json, "documents");
         return new Certificates(repo, repo, gateways, gateways, repo, outbox::record, new OpenPdfRenderer(),
                 verificationCodes, documentsClock, publicWebUrl);
+    }
+
+    @Bean
+    ExpiryReminders expiryReminders(JdbcDocuments repo, JdbcTemplate jdbc, ObjectMapper json, Clock documentsClock,
+                                    @Value("${fumiga.public-web-url}") String publicWebUrl) {
+        return new ExpiryReminders(repo, new JdbcOutbox(jdbc, json, "documents")::record, documentsClock, publicWebUrl);
+    }
+
+    @Bean
+    ExpiryReminderJob expiryReminderJob(ExpiryReminders reminders, TransactionTemplate tx) {
+        return new ExpiryReminderJob(reminders, tx);
     }
 
     // ---------- ADR-005: cola de operations.order.finalized con su cola de mensajes muertos ----------

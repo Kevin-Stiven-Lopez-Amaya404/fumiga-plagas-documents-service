@@ -3,6 +3,7 @@ package co.fumigaplagas.documents.adapter.out.persistence;
 import co.fumigaplagas.documents.application.port.out.Ports.CertificateRepository;
 import co.fumigaplagas.documents.application.port.out.Ports.ProcessedEvents;
 import co.fumigaplagas.documents.application.port.out.Ports.SettingsRepository;
+import co.fumigaplagas.documents.application.usecase.ExpiryReminders;
 import co.fumigaplagas.documents.domain.model.Certificate;
 import co.fumigaplagas.documents.domain.model.CertificateSnapshot;
 import co.fumigaplagas.documents.domain.model.CompanySettings;
@@ -20,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
 /** Persistencia del esquema documents (fumiga-plagas-documents-db). */
-public class JdbcDocuments implements CertificateRepository, SettingsRepository, ProcessedEvents {
+public class JdbcDocuments implements CertificateRepository, SettingsRepository, ProcessedEvents, ExpiryReminders.Candidates {
     private static final String COLUMNS = "id, number, order_id, order_code, customer_id, site_id, service_date, valid_until, "
             + "status, revoked_reason, verification_code, snapshot, issued_at";
 
@@ -72,6 +73,19 @@ public class JdbcDocuments implements CertificateRepository, SettingsRepository,
         if (to != null) { where.append(" AND service_date <= ?"); args.add(Date.valueOf(to)); }
         return jdbc.query("SELECT " + COLUMNS + " FROM documents.certificate" + where + " ORDER BY service_date DESC, number DESC LIMIT 500",
                 certificateRow, args.toArray());
+    }
+
+    @Override
+    public List<Certificate> expiringBetween(LocalDate fromExclusive, LocalDate until) {
+        return jdbc.query("SELECT " + COLUMNS + " FROM documents.certificate c WHERE status = 'valid' AND valid_until > ? AND valid_until <= ?"
+                + " AND NOT EXISTS (SELECT 1 FROM documents.certificate n WHERE n.site_id = c.site_id AND n.status = 'valid' AND n.valid_until > c.valid_until)",
+                certificateRow, Date.valueOf(fromExclusive), Date.valueOf(until));
+    }
+
+    @Override
+    public boolean markNotified(UUID certificateId, int daysBefore) {
+        return jdbc.update("INSERT INTO documents.expiry_notice (certificate_id, days_before) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                certificateId, daysBefore) == 1;
     }
 
     @Override
