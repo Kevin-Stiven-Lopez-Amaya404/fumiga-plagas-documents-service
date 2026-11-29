@@ -62,18 +62,20 @@ public class DocumentsController {
     @GetMapping("/certificates")
     public List<CertificateView> search(@AuthenticationPrincipal AuthUser user, @RequestParam(required = false) UUID customerId,
                                         @RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to) {
-        return certificates.search(scope(user), customerId, from, to).stream().map(this::view).toList();
+        return certificates.search(scope(user), customerId, from, to).stream()
+                .filter(c -> user == null || user.canSee(c.siteId())) // RN-IAM-02: un cliente, solo sus sedes
+                .map(this::view).toList();
     }
 
     @GetMapping("/certificates/{id}")
     public CertificateDetail detail(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
-        Certificate c = certificates.get(id, scope(user));
+        Certificate c = visible(user, id);
         return new CertificateDetail(view(c), c.snapshot());
     }
 
     @GetMapping(value = "/certificates/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> pdf(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
-        Certificate c = certificates.get(id, scope(user));
+        Certificate c = visible(user, id);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename("certificado-" + c.number() + ".pdf").build().toString())
                 .contentType(MediaType.APPLICATION_PDF)
@@ -115,6 +117,12 @@ public class DocumentsController {
         return new CertificateView(c.id(), c.number(), c.orderCode(), c.orderId(), c.customerId(), c.snapshot().customer().name(),
                 c.snapshot().site().name(), c.serviceDate(), c.validUntil(), c.validityOn(LocalDate.now(clock)), c.revokedReason(),
                 certificates.verificationUrl(c));
+    }
+
+    private Certificate visible(AuthUser user, UUID id) {
+        Certificate c = certificates.get(id, scope(user));
+        if (user != null && !user.canSee(c.siteId())) throw DocumentsException.notFound("DOC_CERTIFICATE_NOT_FOUND", "Certificado no encontrado");
+        return c;
     }
 
     private static UUID scope(AuthUser user) {
