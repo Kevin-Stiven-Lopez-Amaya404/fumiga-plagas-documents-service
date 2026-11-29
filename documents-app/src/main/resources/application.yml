@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: documents-service
+  datasource:
+    url: ${FUMIGA_DB_URL:jdbc:postgresql://localhost:5432/fumiga}
+    username: ${FUMIGA_DB_USER:fumiga}
+    password: ${FUMIGA_DB_PASSWORD}
+  rabbitmq:
+    host: ${FUMIGA_RABBIT_HOST:localhost}
+    port: ${FUMIGA_RABBIT_PORT:5672}
+    username: ${FUMIGA_RABBIT_USER:fumiga}
+    password: ${FUMIGA_RABBIT_PASSWORD}
+    publisher-confirm-type: simple   # OutboxRelay espera la confirmacion del broker
+    listener:
+      simple:
+        default-requeue-rejected: false   # agotados los reintentos, el mensaje va a la cola .dlq
+        retry:
+          enabled: true
+          max-attempts: 5
+          initial-interval: 2s
+          multiplier: 3
+  jackson:
+    time-zone: America/Bogota
+
+server:
+  port: ${FUMIGA_DOCUMENTS_PORT:8094}
+
+fumiga:
+  jwt:
+    # Sin valor por defecto a proposito: la app no arranca sin secreto (RNF-03).
+    secret: ${FUMIGA_JWT_SECRET}
+  cors:
+    allowed-origins: ${FUMIGA_CORS_ALLOWED_ORIGINS:}
+  events:
+    outbox-schema: documents   # ADR-005: publica documents.certificate.issued
+  # ADR-005: documents lee la orden y el cliente con un token de servicio
+  operations:
+    url: ${FUMIGA_OPERATIONS_URL:http://localhost:8093}
+  customers:
+    url: ${FUMIGA_CUSTOMERS_URL:http://localhost:8092}
+  # Direccion del portal web: va dentro del QR del certificado (/verificar/{codigo})
+  public-web-url: ${FUMIGA_PUBLIC_WEB_URL:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
