@@ -10,9 +10,10 @@ Microservicio **documents** de Fumiga Plagas (ADR-004). Certificados de servicio
 
 ## Reglas
 - RN-DOC-01: un certificado por orden, y solo si está finalizada (idempotente: el mismo evento dos veces no emite dos).
-- RN-DOC-02: se guarda una copia (snapshot) de todo lo impreso; el PDF siempre sale igual aunque cambien los datos de origen.
-- RN-DOC-04: vigencia según el plan del cliente (180 o 90 días); sin plan, 90.
-- RN-DOC-05: número consecutivo `FP-<año>-<000001>`.
+- RN-DOC-02: número consecutivo `CERT-<año>-<0001>`.
+- RN-DOC-03: vigencia según el plan del cliente (180 o 90 días); sin plan, 90.
+- RN-DOC-05: el QR lleva a la verificación pública, sin sesión.
+- RN-DOC-08 (nueva): se guarda una copia (snapshot) de todo lo impreso; el PDF siempre sale igual aunque cambien los datos de origen.
 - El QR lleva a `FUMIGA_PUBLIC_WEB_URL/verificar/<código>` (código aleatorio de 12 caracteres).
 
 ## Estructura (DDD + hexagonal)

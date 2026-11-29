@@ -2,7 +2,7 @@ package co.fumigaplagas.documents.domain.model;
 
 import co.fumigaplagas.documents.domain.DocumentsException;
 
-/** HU-ADM-014: datos de la empresa que salen en cada certificado. El responsable tecnico firma los certificados (RN-DOC-03). */
+/** HU-ADM-014: datos de la empresa que salen en cada certificado. El responsable tecnico firma los certificados (RN-DOC-06). */
 public record CompanySettings(String companyName, String nit, String address, String city, String phone, String email,
                               String sanitaryLicense, String technicalLeadName, String technicalLeadLicense) {
     public CompanySettings {

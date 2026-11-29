@@ -27,8 +27,8 @@ public record Certificate(UUID id, String number, UUID orderId, String orderCode
                 reason.trim(), verificationCode, snapshot, issuedAt);
     }
 
-    /** RN-DOC-05: numero consecutivo por año, p. ej. FP-2026-000123. */
+    /** RN-DOC-02: numero consecutivo por año, p. ej. CERT-2026-0123 (crece a mas cifras si pasa de 9999). */
     public static String number(int year, long sequence) {
-        return "FP-%d-%06d".formatted(year, sequence);
+        return "CERT-%d-%04d".formatted(year, sequence);
     }
 }

@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Todo lo que se imprime en el certificado, copiado en el momento de emitirlo (RN-DOC-02): si despues cambia el cliente,
+ * Todo lo que se imprime en el certificado, copiado en el momento de emitirlo (RN-DOC-08): si despues cambia el cliente,
  * la empresa o el responsable tecnico, el certificado ya emitido no cambia.
  */
 public record CertificateSnapshot(CompanySettings company, Customer customer, Site site, Service service, Summary summary,

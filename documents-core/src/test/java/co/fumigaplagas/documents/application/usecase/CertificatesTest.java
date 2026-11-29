@@ -91,8 +91,8 @@ class CertificatesTest {
         OrderData o = order("FINALIZED");
         Certificate c = certificates.issueFor(o.id());
 
-        assertEquals("FP-2026-000001", c.number());
-        assertEquals(LocalDate.of(2027, 5, 28), c.validUntil()); // 180 dias (RN-DOC-04)
+        assertEquals("CERT-2026-0001", c.number()); // RN-DOC-02
+        assertEquals(LocalDate.of(2027, 5, 28), c.validUntil()); // 180 dias (RN-DOC-03)
         var s = c.snapshot();
         assertEquals(3, s.summary().stations());
         assertEquals(1, s.summary().notInspected());
