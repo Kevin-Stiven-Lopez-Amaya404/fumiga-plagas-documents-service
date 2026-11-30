@@ -98,6 +98,15 @@ public class DocumentsController {
         return certificates.verify(code);
     }
 
+    public record PublicCompany(String name, String phone, String email, String address, String city) {}
+
+    /** Contacto de la empresa para las apps (Llamar / WhatsApp). Es lo mismo que publica su pagina web: sin NIT ni licencias. */
+    @GetMapping("/public/company")
+    public PublicCompany company() {
+        CompanySettings s = certificates.settings();
+        return new PublicCompany(s.companyName(), s.phone(), s.email(), s.address(), s.city());
+    }
+
     @GetMapping("/settings/company")
     public CompanySettings settings() {
         return certificates.settings();
