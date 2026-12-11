@@ -59,7 +59,10 @@ public class HttpGateways implements OperationsGateway, CustomersGateway {
                 a.path("registryNumber").asText(), a.path("lotNumber").asText(), a.path("quantity").decimalValue().stripTrailingZeros().toPlainString(),
                 a.path("unit").asText(), text(a, "area"))).toList();
         List<SignatureData> signatures = stream(d.path("signatures")).map(s -> new SignatureData(
-                s.path("signer").asText().toUpperCase(), s.path("signerName").asText(), s.path("svgPath").asText())).toList();
+                s.path("signer").asText().toUpperCase(),
+                // el cargo (opcional) va junto al nombre en el certificado: "Laura Botero (Jefe de calidad)"
+                s.path("signerName").asText() + (text(s, "signerRole") == null ? "" : " (" + text(s, "signerRole") + ")"),
+                s.path("svgPath").asText())).toList();
         JsonNode site = o.path("site");
         return Optional.of(new OrderData(orderId, o.path("code").asText(), o.path("status").asText(),
                 UUID.fromString(o.path("customerId").asText()), UUID.fromString(o.path("siteId").asText()),
