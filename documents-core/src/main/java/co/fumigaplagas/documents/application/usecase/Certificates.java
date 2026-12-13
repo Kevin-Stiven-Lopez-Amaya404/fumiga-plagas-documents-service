@@ -80,7 +80,8 @@ public class Certificates {
                 .orElseThrow(() -> DocumentsException.notFound("DOC_CUSTOMER_NOT_FOUND", "El cliente de la orden no existe"));
         TechnicianData tech = order.technicianId() == null ? null : operations.technician(order.technicianId()).orElse(null);
 
-        CertificateSnapshot snapshot = snapshot(order, customer, tech, settings.get());
+        CertificateSnapshot snapshot = snapshot(order, customer, tech, settings.get(),
+                certificates.previousServiceDate(order.siteId(), order.date()).orElse(null));
         int validity = customer.certificateValidityDays() == null ? DEFAULT_VALIDITY_DAYS : customer.certificateValidityDays();
         Instant now = clock.instant();
         Certificate certificate = new Certificate(UUID.randomUUID(),
@@ -150,7 +151,8 @@ public class Certificates {
         return updated;
     }
 
-    static CertificateSnapshot snapshot(OrderData o, CustomerData customer, TechnicianData tech, CompanySettings company) {
+    static CertificateSnapshot snapshot(OrderData o, CustomerData customer, TechnicianData tech, CompanySettings company,
+                                        LocalDate previousReading) {
         List<StationLine> stations = o.stations().stream()
                 .map(s -> new StationLine(s.code(), s.type(), s.zone(), StationResult.describe(s.type(), s.data(), s.skippedReason()),
                         s.data(), s.observation() != null ? s.observation() : s.skippedReason()))
@@ -160,7 +162,7 @@ public class Certificates {
         int rodents = (int) o.stations().stream().filter(s -> StationResult.rodentCaptured(s.type(), s.data())).count();
         return new CertificateSnapshot(company,
                 new CertificateSnapshot.Customer(customer.legalName(), customer.nit()),
-                new CertificateSnapshot.Site(o.siteName(), o.siteAddress()),
+                new CertificateSnapshot.Site(o.siteName(), o.siteAddress(), customer.cityOf(o.siteId())),
                 new CertificateSnapshot.Service(o.code(), o.date(), o.slot(), o.serviceType(),
                         tech == null ? null : tech.fullName(), tech == null ? null : tech.code(), tech == null ? null : tech.licenseNumber()),
                 new Summary(o.stations().size(), o.stations().size() - notInspected, notInspected, captures, rodents),
@@ -170,6 +172,6 @@ public class Certificates {
                 o.signatures().stream().map(s -> new Signature("TECHNICIAN".equals(s.signer()) ? "Técnico" : "Cliente", s.name(), s.svgPath(),
                         s.document())).toList(),
                 o.visit() == null ? null : new CertificateSnapshot.Visit(o.visit().contactName(), o.visit().contactPhone(), o.visit().startedAt(),
-                        o.visit().finalizedAt(), o.visit().infestationLevel(), o.visit().findings()));
+                        o.visit().finalizedAt(), o.visit().infestationLevel(), o.visit().findings(), previousReading));
     }
 }
