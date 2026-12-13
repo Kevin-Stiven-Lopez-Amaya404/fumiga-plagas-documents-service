@@ -68,7 +68,10 @@ class CertificatesTest {
             id -> Optional.of(new CustomerData("Empresa Ejemplo S.A.", "900.123.456-7", validityDays)),
             seenEvents::add,
             (type, data) -> published.add(type),
-            (c, url) -> url.getBytes(),
+            new Ports.PdfRenderer() {
+                public byte[] render(Certificate c, String url) { return url.getBytes(); }
+                public byte[] renderForms(Certificate c) { return c.number().getBytes(); }
+            },
             () -> "CODE" + seq.get(),
             CLOCK, "https://portal.fumigaplagas.co/");
 
@@ -77,11 +80,14 @@ class CertificatesTest {
         OrderData o = new OrderData(id, "OS-2026-133", status, CUSTOMER, UUID.randomUUID(), "Sede Norte", "Autopista Norte Km 19",
                 LocalDate.of(2026, 11, 29), "10:00-12:00", "Control integrado de plagas", TECH,
                 List.of(new StationData("EC-01", "EC", "Perimetro", Map.of("baitConsumptionPct", 50, "rodentCaptured", true,
-                                "baitReplaced", true, "stationStatus", "GOOD"), null),
-                        new StationData("UV-01", "UV", "Almacen", Map.of("flies", 3, "mosquitoes", 1, "lampStatus", "TUBE_BROKEN", "structuralBreach", true), null),
-                        new StationData("TP-02", "TP", "Almacen", null, "Zona bloqueada")),
-                List.of(new ProductData("Bromadiolona", "Reg. ICA 4821-CO", "BR-2025-09", "0.16", "kg", "Perimetro")),
-                List.of(new SignatureData("TECHNICIAN", "Roberto Mendoza", "M1 1 L2 2"), new SignatureData("CUSTOMER", "Carlos Mendoza", "M1 1 L3 3")));
+                                "baitReplaced", true, "stationStatus", "GOOD"), "Caja suelta", null),
+                        new StationData("UV-01", "UV", "Almacen", Map.of("flies", 3, "mosquitoes", 1, "lampStatus", "TUBE_BROKEN", "structuralBreach", true), null, null),
+                        new StationData("TP-02", "TP", "Almacen", null, null, "Zona bloqueada")),
+                List.of(new ProductData("Bromadiolona", "Bromadiolona 0,005%", "Reg. ICA 4821-CO", "BR-2025-09", "0.16", "kg", "Perimetro",
+                        "Roedores", "Cebo", "CHEMICAL")),
+                List.of(new SignatureData("TECHNICIAN", "Roberto Mendoza", null, "M1 1 L2 2"), new SignatureData("CUSTOMER", "Carlos Mendoza", "1077840532", "M1 1 L3 3")),
+                new Ports.VisitData("Carlos Mendoza", "3001234567", Instant.parse("2026-11-29T15:00:00Z"), Instant.parse("2026-11-29T16:30:00Z"),
+                        "LOW", "Heces en bodega 2"));
         orders.put(id, o);
         return o;
     }
@@ -103,6 +109,14 @@ class CertificatesTest {
         assertEquals("No inspeccionada: Zona bloqueada", s.stations().get(2).result());
         assertEquals("Ing. Mauricio Restrepo", s.company().technicalLeadName());
         assertEquals("Roberto Mendoza", s.service().technicianName());
+        // lo que necesitan los formatos en papel (FMP-SST-F-037, 036, 034)
+        assertEquals("Caja suelta", s.stations().get(0).observation());
+        assertEquals(50, s.stations().get(0).data().get("baitConsumptionPct"));
+        assertEquals("Zona bloqueada", s.stations().get(2).observation());
+        assertEquals("Roedores", s.products().get(0).targetPest());
+        assertEquals("1077840532", s.signatures().get(1).document());
+        assertEquals("LOW", s.visit().infestationLevel());
+        assertEquals(c.number(), new String(certificates.formsPdf(c.id(), null)));
         assertEquals(List.of("documents.certificate.issued"), published);
         assertEquals("https://portal.fumigaplagas.co/verificar/" + c.verificationCode(), certificates.verificationUrl(c));
     }

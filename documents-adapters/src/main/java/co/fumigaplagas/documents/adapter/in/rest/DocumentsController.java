@@ -82,6 +82,16 @@ public class DocumentsController {
                 .body(certificates.pdf(id, scope(user)));
     }
 
+    /** Formatos en papel del cliente (FMP-SST-F-037, 036 y 034) llenos con el servicio: los mismos permisos que el certificado. */
+    @GetMapping(value = "/certificates/{id}/forms", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> forms(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
+        Certificate c = visible(user, id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename("formatos-" + c.orderCode() + ".pdf").build().toString())
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(certificates.formsPdf(id, scope(user)));
+    }
+
     /** HU-ADM-011 "Generar": por si el evento no llego (o para una orden finalizada antes de existir documents). */
     @PostMapping("/certificates/issue")
     public ResponseEntity<CertificateView> issue(@Valid @RequestBody IssueRequest r) {

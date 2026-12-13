@@ -8,9 +8,11 @@ import co.fumigaplagas.documents.application.port.out.Ports.ProductData;
 import co.fumigaplagas.documents.application.port.out.Ports.SignatureData;
 import co.fumigaplagas.documents.application.port.out.Ports.StationData;
 import co.fumigaplagas.documents.application.port.out.Ports.TechnicianData;
+import co.fumigaplagas.documents.application.port.out.Ports.VisitData;
 import co.fumigaplagas.platform.security.ServiceTokens;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -47,29 +49,34 @@ public class HttpGateways implements OperationsGateway, CustomersGateway {
         if (d == null) return Optional.empty();
         JsonNode o = d.path("order");
         Map<String, JsonNode> inspections = new HashMap<>();
-        d.path("inspections").forEach(i -> inspections.put(i.path("stationId").asText(), i.path("data")));
+        d.path("inspections").forEach(i -> inspections.put(i.path("stationId").asText(), i));
         List<StationData> stations = stream(o.path("scope")).map(s -> {
             String id = s.path("stationId").asText();
-            JsonNode data = inspections.get(id);
+            JsonNode inspection = inspections.get(id);
             JsonNode skipped = d.path("skippedStations").path(id);
             return new StationData(s.path("code").asText(), s.path("type").asText(), text(s, "zone"),
-                    data == null ? null : json.convertValue(data, Map.class), skipped.isMissingNode() ? null : skipped.asText());
+                    inspection == null ? null : json.convertValue(inspection.path("data"), Map.class),
+                    inspection == null ? null : text(inspection, "observation"), skipped.isMissingNode() ? null : skipped.asText());
         }).toList();
         List<ProductData> products = stream(d.path("applications")).map(a -> new ProductData(a.path("productName").asText(),
-                a.path("registryNumber").asText(), a.path("lotNumber").asText(), a.path("quantity").decimalValue().stripTrailingZeros().toPlainString(),
-                a.path("unit").asText(), text(a, "area"))).toList();
+                text(a, "activeIngredient"), a.path("registryNumber").asText(), a.path("lotNumber").asText(),
+                a.path("quantity").decimalValue().stripTrailingZeros().toPlainString(), a.path("unit").asText(), text(a, "area"),
+                text(a, "targetPest"), text(a, "method"), text(a, "controlType"))).toList();
         List<SignatureData> signatures = stream(d.path("signatures")).map(s -> new SignatureData(
                 s.path("signer").asText().toUpperCase(),
                 // el cargo (opcional) va junto al nombre en el certificado: "Laura Botero (Jefe de calidad)"
                 s.path("signerName").asText() + (text(s, "signerRole") == null ? "" : " (" + text(s, "signerRole") + ")"),
-                s.path("svgPath").asText())).toList();
+                text(s, "signerDocument"), s.path("svgPath").asText())).toList();
         JsonNode site = o.path("site");
+        JsonNode v = d.path("visit");
+        VisitData visit = new VisitData(text(site, "contactName"), text(site, "contactPhone"), instant(v, "startedAt"),
+                instant(v, "finalizedAt"), text(v, "infestationLevel"), text(v, "findings"));
         return Optional.of(new OrderData(orderId, o.path("code").asText(), o.path("status").asText(),
                 UUID.fromString(o.path("customerId").asText()), UUID.fromString(o.path("siteId").asText()),
                 site.path("siteName").asText(), site.path("siteAddress").asText(), LocalDate.parse(o.path("date").asText()),
                 o.path("slotStart").asText().substring(0, 5) + "-" + o.path("slotEnd").asText().substring(0, 5),
                 o.path("serviceType").asText(), o.path("technicianId").isNull() ? null : UUID.fromString(o.path("technicianId").asText()),
-                stations, products, signatures));
+                stations, products, signatures, visit));
     }
 
     @Override
@@ -102,6 +109,11 @@ public class HttpGateways implements OperationsGateway, CustomersGateway {
     private static String text(JsonNode node, String field) {
         JsonNode v = node.path(field);
         return v.isMissingNode() || v.isNull() ? null : v.asText();
+    }
+
+    private static Instant instant(JsonNode node, String field) {
+        String v = text(node, field);
+        return v == null ? null : Instant.parse(v);
     }
 
     private static java.util.stream.Stream<JsonNode> stream(JsonNode array) {

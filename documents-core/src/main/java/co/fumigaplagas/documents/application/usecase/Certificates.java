@@ -110,6 +110,11 @@ public class Certificates {
         return pdf.render(c, verificationUrl(c));
     }
 
+    /** Los formatos FMP-SST-F-037, 036 y 034 del servicio, para entregar al cliente y para auditorias. */
+    public byte[] formsPdf(UUID id, UUID customerScope) {
+        return pdf.renderForms(get(id, customerScope));
+    }
+
     public String verificationUrl(Certificate c) {
         return publicWebUrl + "/verificar/" + c.verificationCode();
     }
@@ -147,7 +152,8 @@ public class Certificates {
 
     static CertificateSnapshot snapshot(OrderData o, CustomerData customer, TechnicianData tech, CompanySettings company) {
         List<StationLine> stations = o.stations().stream()
-                .map(s -> new StationLine(s.code(), s.type(), s.zone(), StationResult.describe(s.type(), s.data(), s.skippedReason())))
+                .map(s -> new StationLine(s.code(), s.type(), s.zone(), StationResult.describe(s.type(), s.data(), s.skippedReason()),
+                        s.data(), s.observation() != null ? s.observation() : s.skippedReason()))
                 .toList();
         int notInspected = (int) o.stations().stream().filter(s -> s.data() == null).count();
         int captures = o.stations().stream().mapToInt(s -> StationResult.captures(s.type(), s.data())).sum();
@@ -159,7 +165,11 @@ public class Certificates {
                         tech == null ? null : tech.fullName(), tech == null ? null : tech.code(), tech == null ? null : tech.licenseNumber()),
                 new Summary(o.stations().size(), o.stations().size() - notInspected, notInspected, captures, rodents),
                 stations,
-                o.products().stream().map(p -> new ProductLine(p.name(), p.registryNumber(), p.lotNumber(), p.quantity(), p.unit(), p.area())).toList(),
-                o.signatures().stream().map(s -> new Signature("TECHNICIAN".equals(s.signer()) ? "Técnico" : "Cliente", s.name(), s.svgPath())).toList());
+                o.products().stream().map(p -> new ProductLine(p.name(), p.registryNumber(), p.lotNumber(), p.quantity(), p.unit(), p.area(),
+                        p.activeIngredient(), p.targetPest(), p.method(), p.controlType())).toList(),
+                o.signatures().stream().map(s -> new Signature("TECHNICIAN".equals(s.signer()) ? "Técnico" : "Cliente", s.name(), s.svgPath(),
+                        s.document())).toList(),
+                o.visit() == null ? null : new CertificateSnapshot.Visit(o.visit().contactName(), o.visit().contactPhone(), o.visit().startedAt(),
+                        o.visit().finalizedAt(), o.visit().infestationLevel(), o.visit().findings()));
     }
 }

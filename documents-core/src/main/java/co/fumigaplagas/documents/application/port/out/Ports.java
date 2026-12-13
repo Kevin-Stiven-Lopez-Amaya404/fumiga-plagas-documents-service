@@ -2,6 +2,7 @@ package co.fumigaplagas.documents.application.port.out;
 
 import co.fumigaplagas.documents.domain.model.Certificate;
 import co.fumigaplagas.documents.domain.model.CompanySettings;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -21,14 +22,19 @@ public final class Ports {
 
     public record OrderData(UUID id, String code, String status, UUID customerId, UUID siteId, String siteName, String siteAddress,
                             LocalDate date, String slot, String serviceType, UUID technicianId, List<StationData> stations,
-                            List<ProductData> products, List<SignatureData> signatures) {}
+                            List<ProductData> products, List<SignatureData> signatures, VisitData visit) {}
 
     /** data = resultado de la inspeccion (null si no se inspecciono); skippedReason si se justifico. */
-    public record StationData(String code, String type, String zone, Map<String, Object> data, String skippedReason) {}
+    public record StationData(String code, String type, String zone, Map<String, Object> data, String observation, String skippedReason) {}
 
-    public record ProductData(String name, String registryNumber, String lotNumber, String quantity, String unit, String area) {}
+    public record ProductData(String name, String activeIngredient, String registryNumber, String lotNumber, String quantity, String unit,
+                              String area, String targetPest, String method, String controlType) {}
 
-    public record SignatureData(String signer, String name, String svgPath) {}
+    public record SignatureData(String signer, String name, String document, String svgPath) {}
+
+    /** Formato FMP-SST-F-037: encargado del sitio, hora real de inicio y cierre, percepcion de infestacion y hallazgos. */
+    public record VisitData(String contactName, String contactPhone, Instant startedAt, Instant finalizedAt, String infestationLevel,
+                            String findings) {}
 
     public record TechnicianData(String fullName, String code, String licenseNumber) {}
 
@@ -72,5 +78,8 @@ public final class Ports {
 
     public interface PdfRenderer {
         byte[] render(Certificate certificate, String verificationUrl);
+
+        /** Los formatos en papel del cliente (FMP-SST-F-037, 036 y 034) llenos con los datos del servicio. */
+        byte[] renderForms(Certificate certificate);
     }
 }

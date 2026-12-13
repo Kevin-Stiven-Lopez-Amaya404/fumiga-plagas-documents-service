@@ -39,15 +39,15 @@ import java.util.regex.Pattern;
 
 /** PDF del certificado con QR (RN-DOC-05), dibujado desde el snapshot guardado, asi siempre sale igual. */
 public class OpenPdfRenderer implements PdfRenderer {
-    private static final Color GREEN = new Color(0, 110, 37);
-    private static final Color GREY = new Color(62, 74, 60);
-    private static final Color LIGHT = new Color(234, 243, 234);
-    private static final Font H1 = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 15, GREEN);
-    private static final Font H2 = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10.5f, GREEN);
-    private static final Font BODY = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, Color.BLACK);
-    private static final Font BOLD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9.5f, Color.BLACK);
-    private static final Font SMALL = FontFactory.getFont(FontFactory.HELVETICA, 7.5f, GREY);
-    private static final Font CELL = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
+    static final Color GREEN = new Color(0, 110, 37);
+    static final Color GREY = new Color(62, 74, 60);
+    static final Color LIGHT = new Color(234, 243, 234);
+    static final Font H1 = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 15, GREEN);
+    static final Font H2 = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10.5f, GREEN);
+    static final Font BODY = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, Color.BLACK);
+    static final Font BOLD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9.5f, Color.BLACK);
+    static final Font SMALL = FontFactory.getFont(FontFactory.HELVETICA, 7.5f, GREY);
+    static final Font CELL = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.BLACK);
     private static final Font CELL_HEAD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
     private static final DateTimeFormatter LONG_DATE = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-CO"));
 
@@ -155,6 +155,11 @@ public class OpenPdfRenderer implements PdfRenderer {
         return out.toByteArray();
     }
 
+    @Override
+    public byte[] renderForms(Certificate c) {
+        return FormsPdf.render(c);
+    }
+
     private static Image qr(PdfContentByte canvas, String text, float size) {
         try {
             BitMatrix m = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, Map.of(EncodeHintType.MARGIN, 1));
@@ -176,7 +181,7 @@ public class OpenPdfRenderer implements PdfRenderer {
     private static final Pattern POINT = Pattern.compile("([ML])\\s*(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)");
 
     /** Dibuja el trazo SVG de la firma ("M x y L x y ...") escalado a la caja, sin deformarlo. */
-    private static PdfPCell signatureCell(PdfContentByte canvas, String svgPath, String name, String role) {
+    static PdfPCell signatureCell(PdfContentByte canvas, String svgPath, String name, String role) {
         float w = 150, h = 48;
         PdfPCell cell = new PdfPCell();
         cell.setBorder(Rectangle.NO_BORDER);
@@ -227,14 +232,14 @@ public class OpenPdfRenderer implements PdfRenderer {
         t.addCell(c);
     }
 
-    private static Paragraph section(String text) {
+    static Paragraph section(String text) {
         Paragraph p = new Paragraph(text, H2);
         p.setSpacingBefore(14);
         p.setSpacingAfter(5);
         return p;
     }
 
-    private static PdfPTable table(float[] widths, String... heads) {
+    static PdfPTable table(float[] widths, String... heads) {
         PdfPTable t = new PdfPTable(widths);
         t.setWidthPercentage(100);
         t.setHeaderRows(1);
@@ -248,7 +253,7 @@ public class OpenPdfRenderer implements PdfRenderer {
         return t;
     }
 
-    private static void row(PdfPTable t, String... values) {
+    static void row(PdfPTable t, String... values) {
         for (String v : values) {
             PdfPCell c = new PdfPCell(new Phrase(v, CELL));
             c.setPadding(3.5f);
@@ -257,7 +262,7 @@ public class OpenPdfRenderer implements PdfRenderer {
         }
     }
 
-    private static String nz(String s) {
+    static String nz(String s) {
         return s == null || s.isBlank() ? "—" : s;
     }
 
