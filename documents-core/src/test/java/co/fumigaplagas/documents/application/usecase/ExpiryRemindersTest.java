@@ -33,7 +33,7 @@ class ExpiryRemindersTest {
 
     static Certificate cert(String number, LocalDate validUntil) {
         CertificateSnapshot snap = new CertificateSnapshot(null, null, new CertificateSnapshot.Site("Sede Norte", "Cra 1"), null, null,
-                List.of(), List.of(), List.of());
+                List.of(), List.of(), List.of(), null);
         return new Certificate(UUID.randomUUID(), number, UUID.randomUUID(), "OS-1", UUID.randomUUID(), UUID.randomUUID(),
                 validUntil.minusMonths(6), validUntil, Certificate.Status.VALID, null, "ABC123", snap, Instant.now());
     }
