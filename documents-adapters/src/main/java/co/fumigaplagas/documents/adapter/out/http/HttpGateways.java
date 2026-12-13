@@ -94,8 +94,12 @@ public class HttpGateways implements OperationsGateway, CustomersGateway {
         if (d == null) return Optional.empty();
         JsonNode nit = d.path("customer").path("nit");
         JsonNode days = d.path("plan").path("certificateValidityDays");
+        Map<UUID, String> siteCities = new HashMap<>();
+        stream(d.path("sites")).map(s -> s.path("site")).filter(s -> text(s, "city") != null)
+                .forEach(s -> siteCities.put(UUID.fromString(s.path("id").asText()), text(s, "city")));
         return Optional.of(new CustomerData(d.path("customer").path("legalName").asText(),
-                nit.isObject() ? nit.path("value").asText() : nit.asText(), days.isNumber() ? days.asInt() : null));
+                nit.isObject() ? nit.path("value").asText() : nit.asText(), days.isNumber() ? days.asInt() : null,
+                text(d.path("customer"), "city"), siteCities));
     }
 
     private static JsonNode get(RestClient client, String path, UUID id) {

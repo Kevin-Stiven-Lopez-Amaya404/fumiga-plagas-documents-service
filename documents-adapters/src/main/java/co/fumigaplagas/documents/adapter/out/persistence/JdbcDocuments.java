@@ -76,6 +76,12 @@ public class JdbcDocuments implements CertificateRepository, SettingsRepository,
     }
 
     @Override
+    public Optional<LocalDate> previousServiceDate(UUID siteId, LocalDate before) {
+        return Optional.ofNullable(jdbc.queryForObject("SELECT max(service_date) FROM documents.certificate WHERE site_id = ? AND service_date < ?",
+                Date.class, siteId, Date.valueOf(before))).map(Date::toLocalDate);
+    }
+
+    @Override
     public List<Certificate> expiringBetween(LocalDate fromExclusive, LocalDate until) {
         return jdbc.query("SELECT " + COLUMNS + " FROM documents.certificate c WHERE status = 'valid' AND valid_until > ? AND valid_until <= ?"
                 + " AND NOT EXISTS (SELECT 1 FROM documents.certificate n WHERE n.site_id = c.site_id AND n.status = 'valid' AND n.valid_until > c.valid_until)",

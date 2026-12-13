@@ -43,7 +43,17 @@ public final class Ports {
         Optional<CustomerData> customer(UUID customerId);
     }
 
-    public record CustomerData(String legalName, String nit, Integer certificateValidityDays) {}
+    /** city: la del cliente; siteCities: la de cada sede, que manda cuando existe. */
+    public record CustomerData(String legalName, String nit, Integer certificateValidityDays, String city, Map<UUID, String> siteCities) {
+        public CustomerData(String legalName, String nit, Integer certificateValidityDays) {
+            this(legalName, nit, certificateValidityDays, null, Map.of());
+        }
+
+        public String cityOf(UUID siteId) {
+            String site = siteCities.get(siteId);
+            return site != null && !site.isBlank() ? site : city;
+        }
+    }
 
     public interface CertificateRepository {
         void insert(Certificate certificate);
@@ -57,6 +67,9 @@ public final class Ports {
         Optional<Certificate> findByVerificationCode(String code);
 
         List<Certificate> search(UUID customerId, LocalDate from, LocalDate to);
+
+        /** Fecha del ultimo servicio certificado en la sede antes de esa fecha (la "lectura anterior" del F-036). */
+        Optional<LocalDate> previousServiceDate(UUID siteId, LocalDate before);
 
         long nextSequence();
     }

@@ -14,7 +14,10 @@ public record CertificateSnapshot(CompanySettings company, Customer customer, Si
 
     public record Customer(String name, String nit) {}
 
-    public record Site(String name, String address) {}
+    /** city: ciudad de la sede del cliente (null en certificados emitidos antes del 2026-12-14). */
+    public record Site(String name, String address, String city) {
+        public Site(String name, String address) { this(name, address, null); }
+    }
 
     public record Service(String orderCode, LocalDate date, String slot, String serviceType, String technicianName,
                           String technicianCode, String technicianLicense) {}
@@ -30,7 +33,15 @@ public record CertificateSnapshot(CompanySettings company, Customer customer, Si
     /** svgPath: el trazo de la firma tal como se tomo en el telefono ("M x y L x y ..."). document: cedula (FIRMA / CC). */
     public record Signature(String role, String name, String svgPath, String document) {}
 
-    /** Formato FMP-SST-F-037 (null en certificados emitidos antes del 2026-12-13). */
+    /**
+     * Formato FMP-SST-F-037 (null en certificados emitidos antes del 2026-12-13).
+     * previousReading: fecha del servicio anterior en la misma sede, para "lectura anterior" del F-036 (null si es el primero).
+     */
     public record Visit(String contactName, String contactPhone, Instant startedAt, Instant finalizedAt, String infestationLevel,
-                        String findings) {}
+                        String findings, LocalDate previousReading) {
+        public Visit(String contactName, String contactPhone, Instant startedAt, Instant finalizedAt, String infestationLevel,
+                     String findings) {
+            this(contactName, contactPhone, startedAt, finalizedAt, infestationLevel, findings, null);
+        }
+    }
 }

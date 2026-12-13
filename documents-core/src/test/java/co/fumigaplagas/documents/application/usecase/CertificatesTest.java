@@ -42,6 +42,7 @@ class CertificatesTest {
     final List<String> published = new ArrayList<>();
     final AtomicLong seq = new AtomicLong();
     Integer validityDays = 180;
+    final Map<UUID, String> siteCities = new HashMap<>();
     CompanySettings company = new CompanySettings("Fumiga Plagas S.A.S.", "901.884.210-9", "Calle 80", "Bogota", null, null, null,
             "Ing. Mauricio Restrepo", "MP 25202");
 
@@ -55,6 +56,10 @@ class CertificatesTest {
                 public List<Certificate> search(UUID customerId, LocalDate from, LocalDate to) {
                     return stored.values().stream().filter(c -> customerId == null || c.customerId().equals(customerId)).toList();
                 }
+                public Optional<LocalDate> previousServiceDate(UUID siteId, LocalDate before) {
+                    return stored.values().stream().filter(c -> c.siteId().equals(siteId) && c.serviceDate().isBefore(before))
+                            .map(Certificate::serviceDate).max(LocalDate::compareTo);
+                }
                 public long nextSequence() { return seq.incrementAndGet(); }
             },
             new Ports.SettingsRepository() {
@@ -65,7 +70,7 @@ class CertificatesTest {
                 public Optional<OrderData> order(UUID id) { return Optional.ofNullable(orders.get(id)); }
                 public Optional<TechnicianData> technician(UUID id) { return Optional.of(new TechnicianData("Roberto Mendoza", "TEC-402", "CAP-2024-892")); }
             },
-            id -> Optional.of(new CustomerData("Empresa Ejemplo S.A.", "900.123.456-7", validityDays)),
+            id -> Optional.of(new CustomerData("Empresa Ejemplo S.A.", "900.123.456-7", validityDays, "Bogota", siteCities)),
             seenEvents::add,
             (type, data) -> published.add(type),
             new Ports.PdfRenderer() {
@@ -119,6 +124,23 @@ class CertificatesTest {
         assertEquals(c.number(), new String(certificates.formsPdf(c.id(), null)));
         assertEquals(List.of("documents.certificate.issued"), published);
         assertEquals("https://portal.fumigaplagas.co/verificar/" + c.verificationCode(), certificates.verificationUrl(c));
+    }
+
+    @Test
+    void elFormatoLlevaLaCiudadDeLaSedeYLaFechaDeLaLecturaAnterior() {
+        OrderData first = order("FINALIZED");
+        var s1 = certificates.issueFor(first.id()).snapshot();
+        assertEquals("Bogota", s1.site().city()); // la sede no tiene ciudad propia: la del cliente
+        assertNull(s1.visit().previousReading()); // primer servicio en la sede
+
+        siteCities.put(first.siteId(), "Funza");
+        OrderData o = first;
+        OrderData next = new OrderData(UUID.randomUUID(), "OS-2026-140", "FINALIZED", o.customerId(), o.siteId(), o.siteName(), o.siteAddress(),
+                o.date().plusDays(15), o.slot(), o.serviceType(), o.technicianId(), o.stations(), o.products(), o.signatures(), o.visit());
+        orders.put(next.id(), next);
+        var s2 = certificates.issueFor(next.id()).snapshot();
+        assertEquals("Funza", s2.site().city());
+        assertEquals(o.date(), s2.visit().previousReading());
     }
 
     @Test

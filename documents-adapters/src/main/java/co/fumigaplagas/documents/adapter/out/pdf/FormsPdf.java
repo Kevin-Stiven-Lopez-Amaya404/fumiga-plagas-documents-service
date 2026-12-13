@@ -20,6 +20,7 @@ import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
 import com.lowagie.text.FontFactory;
+import com.lowagie.text.Image;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.Phrase;
@@ -43,6 +44,7 @@ import java.util.Objects;
 final class FormsPdf {
     private static final Font TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, GREEN);
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final byte[] LOGO = logoBytes();
     private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.of("America/Bogota"));
     /** Casillas "TIPO DE SERVICIO REQUERIDO" del formato FMP-SST-F-037. */
     static final List<String> SERVICE_TYPES = List.of("Control general", "Desinsectación", "Lavado y desinfección de tanques",
@@ -96,7 +98,7 @@ final class FormsPdf {
         CertificateSnapshot.Visit v = visit(s);
         fields(doc, "Nombre del cliente", s.customer().name(), "NIT / CC", s.customer().nit(),
                 "Sede", s.site().name(), "Dirección", s.site().address(),
-                "Fecha", DAY.format(s.service().date()), "Ciudad", s.company().city(),
+                "Fecha", DAY.format(s.service().date()), "Ciudad", city(s),
                 "Nombre del encargado", v.contactName(), "Teléfono contacto", v.contactPhone(),
                 "Hora inicio", hour(v.startedAt()), "Hora final", hour(v.finalizedAt()));
 
@@ -145,10 +147,11 @@ final class FormsPdf {
         String rodenticide = ec.stream().map(l -> str(l, "rodenticide")).filter(Objects::nonNull).findFirst().orElse(null);
         String since = ec.stream().map(l -> str(l, "rodenticideSince")).filter(Objects::nonNull).sorted().findFirst().orElse(null);
         fields(doc, "Cliente", s.customer().name(), "NIT", s.customer().nit(),
-                "Lugar", s.site().name(), "Ciudad", s.company().city(),
+                "Lugar", s.site().name(), "Ciudad", city(s),
                 "Encargado", v.contactName(), "Teléfono", v.contactPhone(),
-                "Fecha lectura", DAY.format(s.service().date()), "Hora inicio / final", hour(v.startedAt()) + " – " + hour(v.finalizedAt()),
-                "Nombre rodenticida", rodenticide, "Fecha inicia uso", since);
+                "Fecha lectura", DAY.format(s.service().date()), "Lectura anterior", v.previousReading() == null ? "—" : DAY.format(v.previousReading()),
+                "Hora inicio / final", hour(v.startedAt()) + " – " + hour(v.finalizedAt()), "Nombre rodenticida", rodenticide,
+                "Fecha inicia uso", since, "", "");
         doc.add(section("Lectura por estación de cebado"));
         PdfPTable t = table(new float[] {1.2f, 2, 1.3f, 1.3f, 1.1f, 4.5f}, "Estación", "Zona", "Peso inicial (g)", "Peso final (g)",
                 "Consumo", "Novedades (estado físico de la caja, presencia de heces o individuo)");
@@ -204,8 +207,21 @@ final class FormsPdf {
     private static void header(Document doc, CertificateSnapshot s, String title, String code, String version, String date) throws DocumentException {
         PdfPTable h = new PdfPTable(new float[] {2.2f, 5, 2});
         h.setWidthPercentage(100);
-        PdfPCell company = new PdfPCell(new Phrase(s.company().companyName(), BOLD));
-        company.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        PdfPCell company = new PdfPCell();
+        company.setPadding(4);
+        if (LOGO != null) {
+            try {
+                Image logo = Image.getInstance(LOGO);
+                logo.scaleToFit(64, 64);
+                logo.setAlignment(Element.ALIGN_CENTER);
+                company.addElement(logo);
+            } catch (java.io.IOException e) {
+                // sin logo el formato sigue siendo valido: solo queda el nombre
+            }
+        }
+        Paragraph name0 = new Paragraph(s.company().companyName(), BOLD);
+        name0.setAlignment(Element.ALIGN_CENTER);
+        company.addElement(name0);
         h.addCell(company);
         PdfPCell name = new PdfPCell(new Phrase(title, TITLE));
         name.setHorizontalAlignment(Element.ALIGN_CENTER);
@@ -283,6 +299,19 @@ final class FormsPdf {
     /** Certificados emitidos antes de 2026-12-13 no tienen visita: los campos salen vacios. */
     private static CertificateSnapshot.Visit visit(CertificateSnapshot s) {
         return s.visit() != null ? s.visit() : new CertificateSnapshot.Visit(null, null, null, null, null, null);
+    }
+
+    /** La ciudad de la sede; los certificados emitidos antes del 2026-12-14 no la tienen y usan la de la empresa. */
+    private static String city(CertificateSnapshot s) {
+        return s.site().city() != null ? s.site().city() : s.company().city();
+    }
+
+    private static byte[] logoBytes() {
+        try (var in = FormsPdf.class.getResourceAsStream("/pdf/logo.png")) {
+            return in == null ? null : in.readAllBytes();
+        } catch (java.io.IOException e) {
+            return null;
+        }
     }
 
     private static String hour(Instant t) {
