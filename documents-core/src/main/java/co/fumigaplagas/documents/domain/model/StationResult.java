@@ -12,6 +12,10 @@ public final class StationResult {
     private static final Map<String, String> LAMP_STATUS =
             Map.of("OK", "lámpara OK", "TUBE_BROKEN", "tubo roto", "NEEDS_CLEANING", "requiere limpieza", "BALLAST_FAILING", "falla de balasto");
 
+    // Cliente 2026-12-12: tipo de evidencia de roedor (NONE no se imprime)
+    private static final Map<String, String> EVIDENCE = Map.of("NONE", "", "ALIVE", " · roedor capturado vivo",
+            "DEAD", " · roedor capturado muerto", "TRACES", " · rastros o excremento", "GNAWED", " · cebo roído");
+
     private StationResult() {}
 
     /** data null y skippedReason null = la estacion quedo sin registro. */
@@ -25,10 +29,11 @@ public final class StationResult {
     private static String base(String type, Map<String, Object> data) {
         return switch (type) {
             case "EC" -> "Consumo de cebo " + num(data, "baitConsumptionPct") + "%"
-                    + (bool(data, "rodentCaptured") ? " · roedor capturado" : "")
+                    + (data.get("evidence") instanceof String e && EVIDENCE.containsKey(e) ? EVIDENCE.get(e)
+                        : bool(data, "rodentCaptured") ? " · roedor capturado" : "")
                     + (bool(data, "baitReplaced") ? " · cebo repuesto" : "")
                     + " · estación " + STATION_STATUS.getOrDefault(String.valueOf(data.get("stationStatus")), "sin dato");
-            case "UV" -> captures(type, data) + " capturas · " + LAMP_STATUS.getOrDefault(String.valueOf(data.get("lampStatus")), "lámpara sin dato");
+            case "UV" -> (data.get("catchRange") instanceof String r ? r : String.valueOf(captures(type, data))) + " capturas · " + LAMP_STATUS.getOrDefault(String.valueOf(data.get("lampStatus")), "lámpara sin dato");
             case "TP" -> captures(type, data) + " capturas";
             default -> "Tipo de estacion desconocido";
         };
