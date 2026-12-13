@@ -180,6 +180,7 @@ final class FormsPdf {
         float[] widths = new float[heads.length];
         java.util.Arrays.fill(widths, 1);
         widths[1] = 2;
+        widths[2] = 1.7f; // "No inspeccionada" cabe sin partir la palabra
         PdfPTable t = table(widths, heads);
         for (StationLine l : uv) {
             String[] cells = new String[heads.length];
