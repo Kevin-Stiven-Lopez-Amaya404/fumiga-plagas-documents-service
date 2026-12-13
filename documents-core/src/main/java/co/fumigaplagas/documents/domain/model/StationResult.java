@@ -5,10 +5,10 @@ import java.util.Map;
 
 /** Traduce el resultado de una inspeccion (RN-OPS-05) a una linea legible para el certificado. */
 public final class StationResult {
-    static final List<String> UV_COUNTERS = List.of("flies", "mosquitoes", "moths", "wasps", "others");
+    static final List<String> UV_COUNTERS = List.of("flies", "mosquitoes", "midges", "moths", "wasps", "others");
     static final List<String> TP_COUNTERS = List.of("cockroaches", "ants", "spiders", "others");
     private static final Map<String, String> STATION_STATUS =
-            Map.of("GOOD", "buena", "DAMAGED", "dañada", "MISSING", "faltante", "REPLACED", "reemplazada");
+            Map.of("GOOD", "buena", "LOOSE", "suelta", "DAMAGED", "dañada", "MISSING", "faltante", "REPLACED", "reemplazada");
     private static final Map<String, String> LAMP_STATUS =
             Map.of("OK", "lámpara OK", "TUBE_BROKEN", "tubo roto", "NEEDS_CLEANING", "requiere limpieza", "BALLAST_FAILING", "falla de balasto");
 
@@ -28,12 +28,14 @@ public final class StationResult {
 
     private static String base(String type, Map<String, Object> data) {
         return switch (type) {
-            case "EC" -> "Consumo de cebo " + num(data, "baitConsumptionPct") + "%"
+            case "EC" -> (data.get("baitFinalG") instanceof Number f && data.get("baitInitialG") instanceof Number i
+                        ? "Cebo " + grams(i) + " → " + grams(f) + " g (" + num(data, "baitConsumptionPct") + "%)"
+                        : "Consumo de cebo " + num(data, "baitConsumptionPct") + "%")
                     + (data.get("evidence") instanceof String e && EVIDENCE.containsKey(e) ? EVIDENCE.get(e)
                         : bool(data, "rodentCaptured") ? " · roedor capturado" : "")
                     + (bool(data, "baitReplaced") ? " · cebo repuesto" : "")
                     + " · estación " + STATION_STATUS.getOrDefault(String.valueOf(data.get("stationStatus")), "sin dato");
-            case "UV" -> (data.get("catchRange") instanceof String r ? r : String.valueOf(captures(type, data))) + " capturas · " + LAMP_STATUS.getOrDefault(String.valueOf(data.get("lampStatus")), "lámpara sin dato");
+            case "UV" -> captures(type, data) + " capturas · " + LAMP_STATUS.getOrDefault(String.valueOf(data.get("lampStatus")), "lámpara sin dato");
             case "TP" -> captures(type, data) + " capturas";
             default -> "Tipo de estacion desconocido";
         };
@@ -52,6 +54,11 @@ public final class StationResult {
 
     public static boolean rodentCaptured(String type, Map<String, Object> data) {
         return "EC".equals(type) && data != null && bool(data, "rodentCaptured");
+    }
+
+    private static String grams(Number g) {
+        double v = g.doubleValue();
+        return v == Math.floor(v) ? String.valueOf((long) v) : String.valueOf(v).replace('.', ',');
     }
 
     private static int num(Map<String, Object> data, String key) {
